@@ -1,4 +1,4 @@
-name = "Latin Presentation"
+name = "Octavia Animalia Dolo Servat"
 if folder_name and not folder_name:match("^workshop%-") then
     name = name .. " [DEV]"
 end
@@ -8,7 +8,7 @@ description = [[
 Go on an adventure to rescue your pet wolf and save the animal kingdom!
 ]]
 author = "p_mandevillei"
-version = "0.0.4"
+version = "0.0.5"
 forumthread = ""
 icon_atlas = "modicon.xml"
 icon = "modicon.tex"

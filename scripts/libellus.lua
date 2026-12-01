@@ -1,8 +1,6 @@
 local DIALOG = {
   ch1 = {
-    {name="Octavia", content="Me vocant Octaviam."},
-    {name="Octavia", content="Puella sum"},
-    {name="Octavia", content="Poetam pulchrum amo."},
+    {name="Octavia", content="Me vocant Octaviam. Puella sum et poetam amo."},
     {name="Octavia", content="Lupam meam bene curo."},
 
     {name="Octavia", content="Poetam in agro video."},
@@ -11,13 +9,13 @@ local DIALOG = {
     {name="Publius", content="Me vocant Publium.", facing="Octavia"},
     {name="Octavia", content="Papae! Filium lupa mea habet. Publilium eum voco. Videre debes.", facing="Publius"},
     {name="Publius", content="Fabulam narras! Audio lupam magnam esse. Ubi habitat Publilius?", facing="Octavia"},
-    {name="Octavia", content="Lupa et Publilius in casā gaudio habitant. Mecum veni!", facing="Publius"},
+    {name="Octavia", content="Lupa et Publilius in casā habitant. Mecum ambulare debes!", facing="Publius"},
   },
   ch2 = {
     {name="Publius", content="Publilium autem non video!"},
     {name="Octavia", content="Lupa vincta est! Viri armati sunt!"},
 
-    {name="Milites", content="E casā ambulate!", facing="Octavia"},
+    {name="Milites", content="E casā ambulare debetis!", facing="Octavia"},
     {name="Milites", content="Rex magnam lupam vult.", facing="Octavia"},
     {name="Octavia", content="Viros timeo. Fugere debemus!", facing="Publius"},
 
@@ -27,7 +25,7 @@ local DIALOG = {
     {name="Octavia", content="Lupa mea a rege tenetur. Filium lupae non video.", facing="Agricola"},
     {name="Agricola", content="Propter bellum, rex animos magnos vult.", facing="Octavia"},
     {name="Agricola", content="Rex dicitur numquam vinci posse.", facing="Octavia"},
-    {name="Agricola", content="Si auxilium lupae dare cupitis, animum magnum parari debet.", facing="Octavia"},
+    {name="Agricola", content="Animus magnus parari debet.", facing="Octavia"},
     {name="Octavia", content="Ubi est rex?", facing="Agricola"},
     {name="Agricola", content="Rex in aquā longe a terrā habitat.", facing="Octavia"}
   },
@@ -37,13 +35,13 @@ local DIALOG = {
     {name="Octavia", content="Auxilium nobis dare debes! Deliciae meae a rege crudeli capiuntur.", facing="Senex"},
     {name="Senex", content="Delicias vestras aestimo unius assis.", facing="Octavia"},
     {name="Octavia", content="Miles decernit se fortitudinem non habere.", facing="Publius"},
-    {name="Senex", content="Fortitudo auxilium non est. Rex a puellā et peuro non vincitur."},
+    {name="Senex", content="Fortitudo auxilium non est. Rex a puellā et puero non vincitur."},
     {name="Senex", content="Delicias liberare dolo debetis."},
-    {name="Octavia", content="Navigare ad regem cupimus. Navemne tuam capimus?"},
+    {name="Octavia", content="Navigare ad regem cupimus. Navemne tuam capere possumus?"},
     {name="Senex", content="Si mortem petere cupitis, nolite id agere in nave meā!"},
 
     {name="Octavia", content="Animum magnum cum industriā diu petimus sed non videmus."},
-    {name="Publius", content="Forma animi magni non scio!"},
+    {name="Publius", content="Formam animi magni non scio!"},
 
     {name="Passer", content="Lacrimas miseras audio. Ecce! Callidus sum."},
 
@@ -52,55 +50,47 @@ local DIALOG = {
     {name="Octavia", content="Quid scis de rege?"},
   },
   ch4 = {
-    {name="Passer", content="Ego cum amicis meis in silvā semper una manebam."},
-    {name="Passer", content="Sed silva ardebat."},
+    {name="Passer", content="Ego cum amicis meis in silvā semper una manebam. Sed silva ardebat."},
     {name="Passer", content="Homines animum magnum petere silvamque delere cupiebant."},
-    {name="Passer", content="Multi pugnabant sed mors eos cepit."},
-    {name="Passer", content="Ego felix eram et a flammis fugere poteram."},
+    {name="Passer", content="Multi pugnabant sed mors eos cepit. Ego felix eram et a flammis fugere poteram."},
     {name="Passer", content="Dum fugiebam, speluncam celebrem vidi donaque deae in speluncā esse dicuntur."},
     {name="Octavia", content="Donane habes nunc?"},
     {name="Passer", content="Non habeo. Rex animalium in silvā dona habet."},
 
-    {name="Octavia", content="Pigrum regem animalium in silvā iacere video!"},
+    {name="Octavia", content="Pigrum regem animalium iacere video!"},
     {name="Rex animalium", content="Discedite, homines! Nolite in silvam venire!"},
     {name="Octavia", content="Unusquisque nostrum propter ignes dolet, sed a timore regis vinci non debemus."},
     {name="Octavia", content="Si auxilium nobis dederis, contra regem hominum tecum pugnabimus."},
-    {name="Rex animalium", content="Bene. Dona divitia vobis do."},
   },
   ch5 = {
-    {name="Rex animalium", content="Dona multa, quae animalia a speluncā ceperunt, vobis dabo."},
+    {name="Rex animalium", content="Bene. Dona multa, quae animalia e speluncā ceperunt, vobis dabo."},
     {name="Octavia", content="Quid agit saxum in donis?"},
     {name="Rex animalium", content="Nolite id tangere! Saxum sacrum est."},
-    {name="Rex animalium", content="Si moverit, animum crudelem excitabit, qui tantā irā veniet et omnia delebit."},
+    {name="Rex animalium", content="Si id moveritis, animum crudelem excitabit, qui tantā irā veniet et omnia delebit."},
     {name="Octavia", content="Quid est saxum aliud?"},
     {name="Rex animalium", content="Saxum somni sicut os est."},
     {name="Rex animalium", content="Cum dixerit, iubebit omnes prope id diu iacere dormireque."},
-    {name="Octavia", content="Quae consilia donā capere possumus?", facing="Publius"},
+    {name="Octavia", content="Quae consilia donis capere possumus?", facing="Publius"},
     {name="Publius", content="Bonum dolum habeo.", facing="Octavia"},
     {name="Publius", content="Senex in nave semper erit.", facing="Octavia"},
     {name="Octavia", content="Si autem is in somno fuerit, eum e nave movere poterimus!"},
 
-    {name="Senex", content="A vos excitor. Quid nunc cupitis?"},
+    {name="Senex", content="Quid nunc cupitis?"},
     {name="Octavia", content="Navigare ad regem cupimus."},
-    {name="Senex", content="Ante bellum, rex ad litorem occultum in mari moverat. Numquam id videbitis."},
-    {name="Octavia", content="Temptare debemus."},
-    {name="Senex", content="Discedite! A vos non vincar."},
+    {name="Senex", content="Discedite! A vobis non vincar."},
 
     {name="Octavia", content="Iace!"},
   },
   ch6 = {
-    {name="Octavia", content="Lupa video! Consilium nostrum ei narrare cupio. Sed timeo milites id audire!"},
+    {name="Octavia", content="Lupam video! Consilium nostrum ei narrare cupio. Sed non cupimus milites id audire!"},
     {name="Publius", content="Cogitare de verbis passeris debes. Animus bonus tibi est. Senti!"},
     
-    {name="Lupa", content="Optime! Aminum meum iam sentivisti."},
+    {name="Lupa", content="Optime! Animum meum iam sensisti."},
     {name="Octavia", content="Auxilia multorum habuimus. Te liberabimus dolo."},
-    {name="Octavia", content="Cum saxum sacrum regi dederimus, belua crudelis veniet."},
+    {name="Octavia", content="Cum saxum sacrum regi dederimus, animal crudele veniet."},
     {name="Octavia", content="Currere debebis!"},
     
-    {name="Octavia", content="Ecce! Animum magnum habeo!"},
-    {name="Rex", content="Qui estis? Discedite iussu regis!"},
-    {name="Octavia", content="Saxum sacrum cepimus a speluncā deae, quam per omnes terras quaesiveramus."},
-    {name="Octavia", content="Animum magnum et praeclarum id vocat."},
+    {name="Octavia", content="Ecce! Saxum sacrum mihi est. Animum magnum vocat."},
     {name="Rex", content="Bene. Mihi da!"},
 
     {name="Rex", content="Sentio terram permoveri. Res inusitata venit."},
@@ -108,18 +98,21 @@ local DIALOG = {
     {name="Lupa", content="Bene! Publilium regi animalium dederam. Eum quaerere debemus."},
 
     {name="Rex animalium", content="Lupam liberavistis! Terras nostras servavistis!"},
+    
     {name="Animalia", content="Lupam liberavistis! Terras nostras servavistis!"},
+    
     {name="Publilius", content="Me servavistis! Felix sum!"},
-    {name="Octavia", content="Felix sum!"},
+    
+    {name="Octavia", content="Felices sumus!"},
   }
 }
 
-DIALOG.CH1_SEP = {4, 5, #DIALOG.ch1}
-DIALOG.CH2_SEP = {2, 5, 6, 13, #DIALOG.ch2}
+DIALOG.CH1_SEP = {2, 3, #DIALOG.ch1}
+DIALOG.CH2_SEP = {2, 5, 6, #DIALOG.ch2}
 DIALOG.CH3_SEP = {1, 8, 10, 11, #DIALOG.ch3}
-DIALOG.CH4_SEP = {8, #DIALOG.ch4}
-DIALOG.CH5_SEP = {11, 16, #DIALOG.ch5}
-DIALOG.CH6_SEP = {2, 6, 11, 12, 13, 14, 15, 16, #DIALOG.ch6}
+DIALOG.CH4_SEP = {6, #DIALOG.ch4}
+DIALOG.CH5_SEP = {11, 14, #DIALOG.ch5}
+DIALOG.CH6_SEP = {2, 6, 8, 9, 10, 11, 12, 13, #DIALOG.ch6}
 
 -- debug only
 local function printTable(tbl, indent)
