@@ -3,8 +3,8 @@ if folder_name and not folder_name:match("^workshop%-") then
     name = name .. " [DEV]"
 end
 description = [[
-# Latin Libellus Presentation
-- Final Project of Latin 1510 at Washington University in St. Louis
+Latin Libellus Presentation
+Final Project of Latin 1510 at Washington University in St. Louis
 Go on an adventure to rescue your pet wolf and save the animal kingdom!
 ]]
 author = "p_mandevillei"

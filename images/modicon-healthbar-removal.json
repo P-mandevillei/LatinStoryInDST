@@ -1,0 +1,10 @@
+{
+  "generator": "Built-in image_gen tool",
+  "operation": "Remove health bar from user-provided modicon.png and extend the ground to square.",
+  "prompt": "Use case: precise-object-edit\nInput image: the attached local modicon.png is the exact edit target, a low-resolution Don't Starve Together gameplay screenshot.\nPrimary request: Remove the health bar completely. Erase the whole rectangular UI overlay near the top, including its gray border, dark panel, blue fill, and the white numbers \"50/150\". Seamlessly reconstruct the same mottled olive-brown DST ground and any tiny underlying obscured sprite area. No text or UI remains.\nPreserve all the actual gameplay characters exactly: the blonde female survivor in front holding a red mug, the red fire hound on the left, the tall dark-haired crowned male survivor behind, and the little round brown dog on the right. Preserve their expressions, costumes, proportions, poses, colors, relative placement, game sprite textures and black outlines. Do not redesign or redraw these characters into a different illustration style. Keep the screenshot appearance and muted lighting. Preserve the actual scene.\nFraming: produce a square 1:1 icon by naturally extending the existing mottled ground above and below the original image, rather than stretching the screenshot or cutting off the characters. Keep the group centrally placed and recognizable at thumbnail size. Opaque background.\nConstraints: only remove the health bar and extend the ground to square; no new characters, no added props, no border, no logo, no lettering, no watermark, no health bar.",
+  "source": "images/modicon-source.png",
+  "thumbnail": "modicon.png",
+  "texture": "modicon.tex",
+  "atlas": "modicon.xml",
+  "conversion": "TextureConverter.exe -i modicon.png -o modicon.tex -f bc3 -p opengl --mipmap --premultiply"
+}
