@@ -8,6 +8,8 @@ local KingGuard = Class(function(self, inst)
   end)
   local native_targetfn = inst.components.combat.targetfn
   inst.components.combat:SetRetargetFunction(1, function()
+    local sleeper = inst.components.sleeper
+    if sleeper ~= nil and sleeper:IsInDeepSleep() then return nil, true end
     -- Dragonfly and Bee Queen refresh their native group-target lists here;
     -- their summons and special moves depend on those side effects.
     if self.hostile and native_targetfn ~= nil then native_targetfn(inst) end
@@ -31,6 +33,8 @@ function KingGuard:IsStoryTarget(target)
 end
 function KingGuard:FindTarget()
   if not self.hostile then return end
+  local sleeper = self.inst.components.sleeper
+  if sleeper ~= nil and sleeper:IsInDeepSleep() then return end
   for _, player in ipairs(AllPlayers) do
     if self:IsStoryTarget(player) then return player end
   end
@@ -76,7 +80,8 @@ function KingGuard:GatherForBell(userid)
   self._native_active = nil
   self.inst.components.combat:DropTarget()
   self.inst:ClearBufferedAction()
-  if self.inst.components.sleeper ~= nil then self.inst.components.sleeper:WakeUp() end
+  local sleeper = self.inst.components.sleeper
+  if sleeper ~= nil and not sleeper:IsInDeepSleep() then sleeper:WakeUp() end
   self.inst:SetBrain(CourtBrain)
 end
 function KingGuard:IsAtGatherPoint()
@@ -100,6 +105,9 @@ end
 function KingGuard:Update()
   local inst = self.inst
   if inst.components.health:IsDead() then return end
+  -- A pending betrayal must not cancel the player's native pan-flute timer.
+  local sleeper = inst.components.sleeper
+  if sleeper ~= nil and sleeper:IsInDeepSleep() then return end
   if self.hostile then
     if not self._native_active then
       self._native_active = true

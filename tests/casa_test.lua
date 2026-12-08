@@ -390,7 +390,7 @@ local function Entity()
         c.OnRemoveFromEntity = c.StopPushing
       end
     end
-    return c
+    return self.components[name]
   end
   return inst
 end
@@ -518,6 +518,9 @@ end
 package.loaded["prefabs/farm_plant_defs"] = {PLANT_DEFS = plant_defs}
 local HELPERS = require("helpers")
 local DIALOG = require("libellus")
+local passer_end, rex_end = unpack(DIALOG.CH4_SEP)
+local rex_start = passer_end + 1
+local rex_lines = rex_end - rex_start + 1
 local Progress = require("components/libellusprogress")
 Prefabs = {evergreen = {fn = function() return SpawnPrefab("evergreen") end}}
 Prefabs.mapscroll = package.preload["gamemapscroll"] ~= nil and require("gamemapscroll") or {
@@ -1478,8 +1481,8 @@ test("ship sighting says line one once and waits until near for lines two throug
   player.busy, senex.busy = true, true
   advance(36)
   equal(progress.chapter, "ch3")
-  equal(progress.dialog, 9)
-  equal(#speeches, 8)
+  equal(progress.dialog, DIALOG.CH3_SEP[2] + 1)
+  equal(#speeches, DIALOG.CH3_SEP[2])
   for i, speech in ipairs(speeches) do
     equal(speech.content, DIALOG.ch3[i].content)
     equal(speech.speaker, DIALOG.ch3[i].name == "Senex" and senex or player)
@@ -1918,15 +1921,15 @@ test("released Passer visibly flies to the burnt grove and lands before chapter 
   equal(speeches[1].content, DIALOG.ch4[1].content)
   advance(36)
   equal(progress.chapter, "ch4")
-  equal(progress.dialog, 9)
-  equal(#speeches, 8)
+  equal(progress.dialog, rex_start)
+  equal(#speeches, passer_end)
   for i, speech in ipairs(speeches) do
     equal(speech.content, DIALOG.ch4[i].content)
     equal(speech.speaker, DIALOG.ch4[i].name == "Passer" and bird or player)
     if i > 1 then assert(speech.at >= speeches[i - 1].at + HELPERS.DIALOG_INTERVAL) end
   end
   advance(30)
-  equal(#speeches, 8)
+  equal(#speeches, passer_end)
 end)
 
 test("release interrupts pending chapter three completion without rewinding the new conversation", function()
@@ -1996,9 +1999,9 @@ test("an already released encounter starts chapter four for an offline owner on 
   equal(restored._passer_grove, grove)
   equal(restored.chapter, "ch4")
   equal(restored.dialog, 1)
-  restored:SetProgress("ch4", 9)
+  restored:SetProgress("ch4", rex_start)
   restored:OnPasserFreed(grove)
-  equal(restored.dialog, 9)
+  equal(restored.dialog, rex_start)
 end)
 
 local function RexEncounter()
@@ -2035,22 +2038,22 @@ test("Rex extends the existing Pig King without replacing his native trade or mi
   equal(CountPrefab("pigking"), 1)
 end)
 
-test("Rex plays nine through thirteen nearby and grants both gifts only after the final line", function()
+test("Rex plays his full nearby conversation and grants both gifts only after the final line", function()
   local player, progress, king = RexEncounter()
-  progress:SetProgress("ch4", 9)
+  progress:SetProgress("ch4", rex_start)
   player.position = king.position + Vector3(HELPERS.REX_MEETING_DISTANCE + .01, 0, 0)
   progress:DialogLoop(player)
   advance(2)
   equal(#speeches, 0)
   player.position = king.position + Vector3(HELPERS.REX_MEETING_DISTANCE, 0, 0)
-  advance(22)
-  equal(#speeches, 5)
+  advance((rex_lines - 1) * HELPERS.DIALOG_INTERVAL + HELPERS.CHECK_PROGRESS_INTERVAL)
+  equal(#speeches, rex_lines)
   equal(progress.chapter, "ch4")
-  equal(progress.dialog, 13)
+  equal(progress.dialog, rex_end)
   equal(CountPrefab("panflute"), 0)
   equal(CountPrefab("bell"), 0)
-  for i = 9, 13 do
-    local speech = speeches[i - 8]
+  for i = rex_start, rex_end do
+    local speech = speeches[i - rex_start + 1]
     equal(speech.content, DIALOG.ch4[i].content)
     equal(speech.speaker, DIALOG.ch4[i].name == "Rex animalium" and king._libellus_rex_voice or player)
   end
@@ -2059,13 +2062,13 @@ test("Rex plays nine through thirteen nearby and grants both gifts only after th
   advance(.01)
   equal(progress.chapter, "ch5")
   equal(progress.dialog, 2)
-  equal(speeches[6].content, DIALOG.ch5[1].content)
+  equal(speeches[rex_lines + 1].content, DIALOG.ch5[1].content)
   equal(CountPrefab("panflute"), 1)
   equal(CountPrefab("bell"), 1)
   local saved = progress:OnSave()
   equal(saved.rex_panflute_received, true)
   equal(saved.rex_bell_received, true)
-  progress:SetProgress("ch4", 13)
+  progress:SetProgress("ch4", rex_end)
   advance(10)
   equal(CountPrefab("panflute"), 1)
   equal(CountPrefab("bell"), 1)
@@ -2074,7 +2077,7 @@ end)
 test("Rex conversation waits for night sleep, active native minigames, and player proximity", function()
   local player, progress, king = RexEncounter()
   player.position = king.position
-  progress:SetProgress("ch4", 9)
+  progress:SetProgress("ch4", rex_start)
   king.minigame_active = true
   progress:DialogLoop(player)
   advance(4)
@@ -2084,7 +2087,7 @@ test("Rex conversation waits for night sleep, active native minigames, and playe
   equal(#speeches, 0)
   king.sg.mem.sleeping = false
   advance(2)
-  equal(speeches[1].content, DIALOG.ch4[9].content)
+  equal(speeches[1].content, DIALOG.ch4[rex_start].content)
   player.position = Vector3(500, 0, 500)
   advance(6)
   equal(#speeches, 1)
@@ -2093,7 +2096,7 @@ end)
 test("partial gift failures retry only the missing item and newer progress cancels all rewards", function()
   local player, progress, king = RexEncounter()
   player.position = king.position
-  progress:SetProgress("ch4", 13)
+  progress:SetProgress("ch4", rex_end)
   local give, attempts = king.GiveLibellusGift, 0
   king.GiveLibellusGift = function(inst, prefab, player)
     if prefab == "bell" then
@@ -2114,16 +2117,16 @@ test("partial gift failures retry only the missing item and newer progress cance
   reset()
   player, progress, king = RexEncounter()
   player.position = king.position
-  progress:SetProgress("ch4", 13)
+  progress:SetProgress("ch4", rex_end)
   progress:DialogLoop(player)
-  progress:SetProgress("ch4", 12)
+  progress:SetProgress("ch4", rex_end - 1)
   player.busy = true
   advance(6)
   equal(CountPrefab("panflute"), 0)
   equal(CountPrefab("bell"), 0)
 end)
 
-test("Passer leaves after line eight finishes and tracks the player's effective walking speed", function()
+test("Passer leaves after his final speech finishes and tracks the player's effective walking speed", function()
   local player, progress, grove, cage = PasserEncounter()
   HammerCage(cage, player)
   local bird = grove._passer
@@ -2133,7 +2136,7 @@ test("Passer leaves after line eight finishes and tracks the player's effective 
   player:AddComponent("locomotor")
   player.components.locomotor.walkspeed = 4
   StartPasserFlight(bird)
-  progress:SetProgress("ch4", 8)
+  progress:SetProgress("ch4", passer_end)
   progress:DialogLoop(player)
   advance(4.99)
   equal(bird._rex_guided, nil)
@@ -2183,7 +2186,7 @@ end
 test("chapter five follows chapter four immediately and plays all eleven gift lines without proximity gates", function()
   local player, progress, king = RexEncounter()
   player.position = king.position
-  progress:SetProgress("ch4", 13)
+  progress:SetProgress("ch4", rex_end)
   progress:DialogLoop(player)
   advance(HELPERS.DIALOG_INTERVAL)
   equal(#speeches, 2)
@@ -2211,7 +2214,7 @@ end)
 
 test("Rex gives native items with saved story names and leaves ordinary items unnamed", function()
   local player, progress, king = RexEncounter()
-  progress:SetProgress("ch4", 13)
+  progress:SetProgress("ch4", rex_end)
   king:GiveLibellusGift("panflute", player)
   king:GiveLibellusGift("bell", player)
   local flute, bell
@@ -2227,7 +2230,7 @@ test("Rex gives native items with saved story names and leaves ordinary items un
   equal(restored.name, "Saxum Somni")
 end)
 
-test("Senex sleeps on sight, wakes nearby with native animations, and then speaks twelve through sixteen", function()
+test("Senex sleeps on sight, wakes nearby with native animations, and then plays his full conversation", function()
   local sleepasset = false
   for _, asset in ipairs(require("prefabs/senex").assets) do
     if asset.file == "anim/player_knockedout.zip" then sleepasset = true end
@@ -2257,14 +2260,15 @@ test("Senex sleeps on sight, wakes nearby with native animations, and then speak
   equal(#speeches, 0)
   senex:PushEvent("animover")
   advance(27)
-  equal(#speeches, 5)
-  equal(progress.dialog, 17)
-  for i = 12, 16 do
-    equal(speeches[i - 11].content, DIALOG.ch5[i].content)
-    equal(speeches[i - 11].speaker, DIALOG.ch5[i].name == "Senex" and senex or player)
+  local start, finish = DIALOG.CH5_SEP[1] + 1, DIALOG.CH5_SEP[2]
+  equal(#speeches, finish - start + 1)
+  equal(progress.dialog, DIALOG.CH5_SEP[3])
+  for i = start, finish do
+    equal(speeches[i - start + 1].content, DIALOG.ch5[i].content)
+    equal(speeches[i - start + 1].speaker, DIALOG.ch5[i].name == "Senex" and senex or player)
   end
   advance(8)
-  equal(#speeches, 5, "line seventeen must wait for a flute play")
+  equal(#speeches, finish - start + 1, "the final line must wait for a flute play")
 end)
 
 test("Senex conversation waits for the gift discussion and pauses outside meeting range", function()
@@ -2312,12 +2316,12 @@ test("story sleep survives loading and is prepared only once", function()
   equal(restored.components.sleeper:IsAsleep(), false)
 end)
 
-test("native flute effects repeat line seventeen and put Senex to sleep without proximity waking or combat", function()
+test("native flute effects repeat the final line and put Senex to sleep without proximity waking or combat", function()
   local player, progress, _, ship, senex = ShipEncounter()
   local states = AttachSenexGraph(senex)
   player.position = senex.position
   ship.components.walkableplatform:AddEntityToPlatform(player)
-  progress:SetProgress("ch5", 17)
+  progress:SetProgress("ch5", DIALOG.CH5_SEP[3])
   progress:DialogLoop(player)
   senex:PushEvent("animover")
   local flute = SpawnPrefab("panflute")
@@ -2325,7 +2329,7 @@ test("native flute effects repeat line seventeen and put Senex to sleep without 
   distant.position = Vector3(900, 0, 900)
   equal(flute.components.instrument:Play(player), true)
   equal(flute.panflute_sleeptime, TUNING.PANFLUTE_SLEEPTIME)
-  equal(speeches[#speeches].content, DIALOG.ch5[17].content)
+  equal(speeches[#speeches].content, DIALOG.ch5[DIALOG.CH5_SEP[3]].content)
   equal(senex.components.sleeper:IsAsleep(), true)
   equal(distant.components.sleeper:IsAsleep(), false)
   equal(senex.brainstopped, true)
@@ -2342,10 +2346,10 @@ test("native flute effects repeat line seventeen and put Senex to sleep without 
   advance(.01)
   equal(senex.components.sleeper:IsAsleep(), false)
   equal(senex.AnimState.animation, "wakeup")
-  equal(progress.dialog, 17)
+  equal(progress.dialog, DIALOG.CH5_SEP[3])
   flute.components.instrument:Play(player)
   equal(#speeches, 2)
-  equal(speeches[2].content, DIALOG.ch5[17].content)
+  equal(speeches[2].content, DIALOG.ch5[DIALOG.CH5_SEP[3]].content)
   equal(senex.components.sleeper:IsAsleep(), true)
 end)
 

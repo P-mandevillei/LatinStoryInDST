@@ -15,6 +15,11 @@ local function SpawnAt(inst, name, dx, dz)
   end
   return ent
 end
+local function ArrangeCourt(inst)
+  for index, guard in ipairs(inst._guards) do
+    guard.components.kingguard.offset = HELPERS.GetKingCourtOffset(index, #inst._guards)
+  end
+end
 local function Floor(inst)
   local map, point = TheWorld.Map, inst:GetPosition()
   -- Native terrain has a four-unit grid. The outer 20x20 square is lush
@@ -48,20 +53,26 @@ local function Populate(inst)
       end
     end
   end
-  inst._king = SpawnAt(inst, "rex", 0, -2)
+  local kingoffset = HELPERS.KING_POSITION_OFFSET
+  inst._king = SpawnAt(inst, "rex", kingoffset.x, kingoffset.z)
   if inst._king ~= nil then inst._king._castle = inst end
   local court = {
-    {"animus_dragonfly", -5, -5}, {"animus_deerclops", 5, -5},
-    {"animus_bearger", -5, 4}, {"animus_beequeen", 5, 4}, {"king_lupa", 0, 3},
+    "animus_dragonfly", "animus_deerclops", "animus_bearger", "animus_beequeen",
   }
-  for _, entry in ipairs(court) do
-    local ent = SpawnAt(inst, entry[1], entry[2], entry[3])
+  for index, name in ipairs(court) do
+    local offset = HELPERS.GetKingCourtOffset(index, #court)
+    local ent = SpawnAt(inst, name, kingoffset.x + offset.x, kingoffset.z + offset.z)
     if ent ~= nil then
       ent._castle = inst
-      ent.components.kingguard.offset = {x = entry[2], z = entry[3]+2}
-      if entry[1] == "king_lupa" then inst._lupa = ent
-      else table.insert(inst._guards, ent) end
+      ent.components.kingguard.offset = offset
+      table.insert(inst._guards, ent)
     end
+  end
+  local lupaoffset = HELPERS.KING_LUPA_OFFSET
+  inst._lupa = SpawnAt(inst, "king_lupa", kingoffset.x + lupaoffset.x, kingoffset.z + lupaoffset.z)
+  if inst._lupa ~= nil then
+    inst._lupa._castle = inst
+    inst._lupa.components.kingguard.offset = {x = lupaoffset.x, z = lupaoffset.z}
   end
 end
 local function EndNight(inst, player)
@@ -174,7 +185,7 @@ local function CheckCourt(inst)
     end
   end
   -- The whole surviving court must arrive and remain beside Rex for the
-  -- full pause; travel time never counts toward the four-second wait.
+  -- full pause; travel time never counts toward the configured wait.
   inst._court_hold_until = inst._court_hold_until or GetTime()+HELPERS.KING_COURT_HOLD_TIME
   if GetTime() < inst._court_hold_until then return end
   inst._court_rallying, inst._court_hold_until = nil, nil
@@ -246,6 +257,9 @@ local function OnLoadPostPass(inst, ents, data)
       end
     end
   end
+  -- Existing saves adopt the new peaceful formation through their normal brain.
+  -- Keep current positions and saved bell-gathering/escape destinations intact.
+  ArrangeCourt(inst)
   if inst._king ~= nil and not Alive(inst._king) then inst._king_dead = true end
   if inst._betrayed and not inst._king_dead then
     inst:DoTaskInTime(1, function() Summon(inst) end)

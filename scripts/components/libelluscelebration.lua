@@ -6,7 +6,8 @@ local Celebration = Class(function(self, inst)
 end)
 function Celebration:Cheer()
   for _, pig in ipairs(self.participants) do
-    if pig:IsValid() and not pig.components.health:IsDead() and pig.components.talker ~= nil then
+    if pig:IsValid() and not pig.components.health:IsDead() and pig.components.talker ~= nil
+      and math.random() < HELPERS.CLOSING_PIG_CHEER_CHANCE then
       pig.components.talker:Say(DIALOG.ch6[DIALOG.CH6_SEP[7]].content, HELPERS.DIALOG_INTERVAL)
     end
   end

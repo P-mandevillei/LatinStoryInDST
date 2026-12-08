@@ -61,11 +61,28 @@ function Scene.WakeOthers()
     end
   end
 end
+local function WithCourtSleep(fn, ...)
+  local sleepers = {}
+  for _, ent in pairs(Ents) do
+    local sleeper = ent.components.sleeper
+    if ent:IsValid() and ent.components.kingguard ~= nil and ent._king_native_brain ~= nil
+      and sleeper ~= nil and sleeper:IsInDeepSleep() then
+      sleepers[sleeper] = sleeper.WakeUp
+      -- Bigfoot Returns explicitly wakes every nearby sleeper before damage.
+      -- Suppress only this foot's wake calls, preserving the native sleep timer.
+      sleeper.WakeUp = function() end
+    end
+  end
+  local ok, err = pcall(fn, ...)
+  for sleeper, wakeup in pairs(sleepers) do sleeper.WakeUp = wakeup end
+  if not ok then error(err, 0) end
+end
+
 function Scene.SetupFoot(inst)
   if not TheWorld.ismastersim then return end
   local stomp = inst.Stomp
   inst.Stomp = function(inst, ...)
-    stomp(inst, ...)
+    WithCourtSleep(stomp, inst, ...)
     -- Tie the scripted death to the real animated foot landing, including
     -- dependency configurations whose damage cannot kill a crowned king.
     for _, ent in pairs(Ents) do
@@ -75,6 +92,17 @@ function Scene.SetupFoot(inst)
           king.components.health:DoDelta(-king.components.health.maxhealth, false,
             "bigfoot", true, inst, true)
         end
+      end
+    end
+  end
+  -- GroundPound schedules damage rings after Stomp returns. Protect those
+  -- callbacks too, without preventing damage, death, or ordinary attacks waking mobs.
+  local groundpounder = inst.components.groundpounder
+  if groundpounder ~= nil then
+    for _, method in ipairs({"DestroyRing", "DestroyPoints"}) do
+      local native = groundpounder[method]
+      if native ~= nil then
+        groundpounder[method] = function(...) WithCourtSleep(native, ...) end
       end
     end
   end

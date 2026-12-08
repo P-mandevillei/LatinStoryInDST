@@ -4,6 +4,8 @@ local H = dofile("tests/casa_test.lua")
 LIBELLUS_TEST_HARNESS = nil
 local equal, advance = H.equal, H.advance
 local HELPERS, DIALOG = require("helpers"), require("libellus")
+local royal_end, bell_line, rescue_line, closing_line = DIALOG.CH6_SEP[3],
+  DIALOG.CH6_SEP[4], DIALOG.CH6_SEP[5], DIALOG.CH6_SEP[6]
 -- The Python runner supplies DST's real petleash. Keep the suite runnable
 -- with plain Lua when the optional native source loader is unavailable.
 if package.preload["components/gamepetleash"] == nil then
@@ -349,34 +351,34 @@ test("sight gates each conversation, night sleeps everyone else, then restores e
   equal(#H.speeches(), 6)
   castle._king.visible = true
   advance(30)
-  equal(progress.dialog, 12)
+  equal(progress.dialog, bell_line)
   assert(progress:IsKingTradeReady(castle))
-  for i = 1, 11 do equal(H.speeches()[i].content, DIALOG.ch6[i].content) end
+  for i = 1, royal_end do equal(H.speeches()[i].content, DIALOG.ch6[i].content) end
 end)
 
 test("no trading before the final royal speech finishes; ordinary gifts do not betray", function()
   local player, progress, castle = Encounter()
   local item = Entity(); item.prefab = "goldnugget"
   local trader = castle._king.components.trader
-  progress:SetProgress("ch6", 11)
+  progress:SetProgress("ch6", royal_end)
   equal(trader.test(castle._king, item, player), false)
   progress:DialogLoop(player)
   advance(4)
-  equal(progress.dialog, 12)
+  equal(progress.dialog, bell_line)
   equal(trader.test(castle._king, item, player), false)
   advance(3)
   assert(trader.test(castle._king, item, player))
   trader.onaccept(castle._king, player, item)
   equal(castle._betrayed, nil)
-  equal(progress.dialog, 12)
+  equal(progress.dialog, bell_line)
 end)
 
-test("bell says twelve immediately, frees Lupa, gathers the court, then enables native boss combat", function()
+test("bell triggers its speech immediately, frees Lupa, gathers the court, then enables native boss combat", function()
   local player, progress, castle = Encounter()
-  progress:SetProgress("ch6", 12)
+  progress:SetProgress("ch6", bell_line)
   progress:DialogLoop(player)
   local bell = assert(GiftBell(player, castle))
-  equal(H.speeches()[1].content, DIALOG.ch6[12].content)
+  equal(H.speeches()[1].content, DIALOG.ch6[bell_line].content)
   equal(castle._king.sg.state, "ring")
   equal(TheWorld.components.bigfooter.calls, 1)
   equal(TheWorld.components.bigfooter:CheckForWater(castle._king:GetPosition()), nil)
@@ -408,7 +410,7 @@ test("bell says twelve immediately, frees Lupa, gathers the court, then enables 
   end
   equal(GiftBell(player, castle), nil)
   advance(10)
-  equal(progress.dialog, 13)
+  equal(progress.dialog, rescue_line)
   equal(#H.speeches(), 1)
   local foot = Entity()
   foot.Stomp = function() foot.stomped = true end
@@ -419,16 +421,16 @@ test("bell says twelve immediately, frees Lupa, gathers the court, then enables 
   equal(TheWorld.components.bigfooter:CheckForWater(castle._king:GetPosition()), "legacy_water_result")
   advance(3)
   equal(H.speeches()[2].speaker, castle._lupa)
-  equal(H.speeches()[2].content, DIALOG.ch6[13].content)
-  equal(progress.dialog, 13)
+  equal(H.speeches()[2].content, DIALOG.ch6[rescue_line].content)
+  equal(progress.dialog, rescue_line)
   advance(6)
   equal(progress.chapter, "ch6")
-  equal(progress.dialog, 14)
+  equal(progress.dialog, closing_line)
 end)
 
 test("save/load restores encounter references without rebuilding, and resumes a pending stomp once", function()
   local player, progress, castle = Encounter()
-  progress:SetProgress("ch6", 12)
+  progress:SetProgress("ch6", bell_line)
   assert(GiftBell(player, castle))
   local data, refs = {}, {}
   castle.OnSave(castle, data)
@@ -509,14 +511,15 @@ test("a saved court pause resumes its remaining duration before attacking", func
   advance(2.1)
   local data, refs = {}, {}
   castle:OnSave(data)
-  assert(math.abs(data.court_hold_remaining-2) < .001)
+  local remaining = HELPERS.KING_COURT_HOLD_TIME - 2
+  assert(math.abs(data.court_hold_remaining-remaining) < .001)
   for guid, ent in pairs(Ents) do refs[guid] = {entity = ent} end
   castle:Remove()
   advance(100)
   local loaded = SpawnPrefab("king_castle")
   loaded:OnLoad(data)
   loaded:OnLoadPostPass(refs, data)
-  advance(1.8)
+  advance(remaining-.2)
   for _, guard in ipairs(loaded._guards) do equal(guard.components.combat.target, nil) end
   advance(.4)
   for _, guard in ipairs(loaded._guards) do equal(guard.components.combat.target, player) end
@@ -667,7 +670,7 @@ local function CountSpeech(speaker, line)
   return count, time
 end
 
-test("Lupa follows after the king dies, but line thirteen waits for her to reach the player", function()
+test("Lupa follows after the king dies, but the rescue speech waits for her to reach the player", function()
   local player, progress, castle = Encounter()
   progress:SetProgress("ch6", DIALOG.CH6_SEP[4])
   progress:DialogLoop(player)
@@ -711,7 +714,10 @@ test("rescued Lupa saves with the player, migrates, and is not duplicated by the
   equal(CountPrefab("king_lupa"), 1)
 end)
 
-test("reunion creates no puppy before line fourteen ends, then cheers and puppy speech start together", function()
+test("reunion creates no puppy before its speech ends, then cheers and puppy speech start together", function()
+  -- Exercise the selected-pig path deterministically; probability has its own test.
+  local cheerchance = HELPERS.CLOSING_PIG_CHEER_CHANCE
+  HELPERS.CLOSING_PIG_CHEER_CHANCE = 1
   local player, progress, _, king = Closing()
   local pig, distant = Pig("pigman", 30, 20), Pig("pigguard", -300, -300)
   progress:DialogLoop(player)
@@ -761,9 +767,10 @@ test("reunion creates no puppy before line fourteen ends, then cheers and puppy 
   local finished = #H.speeches()
   advance(HELPERS.CLOSING_CHEER_INTERVAL)
   equal(#H.speeches(), finished)
+  HELPERS.CLOSING_PIG_CHEER_CHANCE = cheerchance
 end)
 
-test("a refused or interrupted line fourteen cannot grant Publilius", function()
+test("a refused or interrupted reunion speech cannot grant Publilius", function()
   local player, progress, _, king = Closing()
   player.position = king:GetPosition()
   king._libellus_rex_voice.components.talker.refuse = true
@@ -1005,5 +1012,173 @@ if package.preload.gamehoundgraph ~= nil then
     equal(lupa.components.amphibiouscreature.in_water, false)
     equal(lupa.AnimState.bank, "hound")
   end)
+end
+test("the four Animi occupy an evenly spaced rear semicircle with Rex's front half clear", function()
+  local _, _, castle = Encounter()
+  local king = castle._king:GetPosition()
+  local previousangle
+  for _, guard in ipairs(castle._guards) do
+    local point = guard:GetPosition()
+    local dx, dz = point.x-king.x, point.z-king.z
+    assert(dz < 0, "the castle's front exit is in the positive Z direction")
+    assert(math.abs(dx*dx+dz*dz-HELPERS.KING_COURT_RADIUS^2) < .001)
+    local angle = math.atan2(dz, dx)
+    if previousangle ~= nil then
+      assert(math.abs(angle-previousangle-math.pi/#castle._guards) < .001)
+    end
+    previousangle = angle
+    equal(guard.components.kingguard:GetDestination().x, point.x)
+    equal(guard.components.kingguard:GetDestination().z, point.z)
+    assert(math.abs(point.x) < HELPERS.CASTLE_SIZE/2 and math.abs(point.z) < HELPERS.CASTLE_SIZE/2)
+  end
+end)
+
+test("loading an older court changes its destinations without teleporting or rebuilding it", function()
+  local _, _, castle = Encounter()
+  local data, refs, positions = {}, {}, {}
+  castle:OnSave(data)
+  for guid, ent in pairs(Ents) do refs[guid] = {entity = ent} end
+  for i, guard in ipairs(castle._guards) do
+    guard.components.kingguard.offset = {x = i, z = 5}
+    positions[i] = guard:GetPosition()
+  end
+  local walls, bosses = CountPrefab("wall_stone"), CountPrefab("animus_dragonfly")
+  local loaded = SpawnPrefab("king_castle")
+  loaded:OnLoad(data)
+  loaded:OnLoadPostPass(refs, data)
+  advance(0)
+  equal(CountPrefab("wall_stone"), walls)
+  equal(CountPrefab("animus_dragonfly"), bosses)
+  for i, guard in ipairs(loaded._guards) do
+    equal(guard:GetPosition().x, positions[i].x)
+    equal(guard:GetPosition().z, positions[i].z)
+    assert(guard.components.kingguard:GetDestination().z < loaded._king:GetPosition().z)
+  end
+end)
+
+test("each living pig gets an independent twenty-percent chance on every cheer", function()
+  equal(HELPERS.CLOSING_PIG_CHEER_CHANCE, .2)
+  local king = SpawnPrefab("pigking")
+  local pigs = {Pig(), Pig("pigguard"), Pig(), Pig()}
+  local celebration = king.components.libelluscelebration
+  celebration.participants = pigs
+  local random, index = math.random, 0
+  local rolls = {.199, .2, .999, 0, .9, .1, .01, .5}
+  math.random = function() index = index+1; return assert(rolls[index]) end
+  celebration:Cheer()
+  celebration:Cheer()
+  math.random = random
+  equal(index, #rolls)
+  for _, pig in ipairs(pigs) do equal(CountSpeech(pig, DIALOG.CH6_SEP[7]), 1) end
+end)
+
+if package.preload["components/nativecourtsleeper"] ~= nil then
+  local function WithNativeSleep(fn)
+    local aliases = { ["components/gamesleeper"] = "components/nativecourtsleeper",
+      ["components/gameinstrument"] = "components/nativecourtinstrument",
+      gamepanflutefunctions = "nativecourtpanflute" }
+    local previous = {}
+    for alias, native in pairs(aliases) do
+      previous[alias] = package.preload[alias]
+      package.preload[alias] = package.preload[native]
+    end
+    TheWorld.state = {isnight = false}
+    local ok, err = pcall(fn)
+    for alias in pairs(aliases) do package.preload[alias] = previous[alias] end
+    assert(ok, err)
+  end
+
+  test("native pan-flute sleep survives bell gathering and hostile activation until its timer expires", function()
+    WithNativeSleep(function()
+      local player, progress, castle = Encounter()
+      local flute = SpawnPrefab("panflute")
+      assert(flute.components.instrument:Play(player))
+      progress:SetProgress("ch6", bell_line)
+      assert(GiftBell(player, castle))
+      for _, guard in ipairs(castle._guards) do
+        assert(guard.components.sleeper:IsInDeepSleep())
+        guard.position = guard.components.kingguard:GetDestination()
+      end
+      advance(HELPERS.KING_COURT_HOLD_TIME+1)
+      for _, guard in ipairs(castle._guards) do
+        assert(guard.components.kingguard.hostile)
+        assert(guard.components.sleeper:IsInDeepSleep())
+        equal(guard.components.combat.target, nil)
+        equal(guard.components.combat.targetfn(guard), nil)
+        equal(guard.native_target_updates, nil)
+        equal(guard.components.kingguard:FindTarget(), nil)
+        equal(guard.brain, package.loaded["brains/kingcourtbrain"])
+      end
+      advance(TUNING.PANFLUTE_SLEEPTIME-GetTime()-.01)
+      for _, guard in ipairs(castle._guards) do assert(guard.components.sleeper:IsAsleep()) end
+      advance(1.01)
+      for _, guard in ipairs(castle._guards) do
+        equal(guard.components.sleeper:IsAsleep(), false)
+        equal(guard.components.combat.target, player)
+      end
+    end)
+  end)
+
+  if package.preload["nativecourtfootstomp"] ~= nil then
+    test("the dependency's real stomp and delayed damage preserve court flute sleep but keep normal wakeups", function()
+      WithNativeSleep(function()
+        local player, _, castle = Encounter()
+        local ordinary = Entity()
+        ordinary:AddComponent("health"):SetMaxHealth(100)
+        ordinary:AddComponent("sleeper")
+        local flute = SpawnPrefab("panflute")
+        assert(flute.components.instrument:Play(player))
+        player.ShakeCamera = noop
+        local camerashake = CAMERASHAKE
+        CAMERASHAKE = {VERTICAL = "vertical"}
+        local foot = Entity()
+        foot.Stomp = require("nativecourtfootstomp")
+        foot.SpawnPrint = noop
+        foot.components.groundpounder = {
+          GroundPound = function(self)
+            foot:DoTaskInTime(.1, function() self:DestroyRing() end)
+          end,
+          DestroyRing = function()
+            for _, guard in ipairs(castle._guards) do
+              guard.components.health:DoDelta(-1)
+              guard:PushEvent("attacked", {attacker = foot})
+            end
+          end,
+        }
+        Scene.SetupFoot(foot)
+        foot:Stomp()
+        CAMERASHAKE = camerashake
+        equal(ordinary.components.sleeper:IsAsleep(), false)
+        advance(.2)
+        for _, guard in ipairs(castle._guards) do
+          assert(guard.components.sleeper:IsInDeepSleep())
+          equal(guard.components.health.currenthealth, HELPERS.KING_COURT_HEALTH-1)
+        end
+        local guard = castle._guards[1]
+        guard:PushEvent("attacked", {attacker = player})
+        equal(guard.components.sleeper:IsAsleep(), false)
+        advance(TUNING.PANFLUTE_SLEEPTIME-GetTime()-.01)
+        assert(castle._guards[2].components.sleeper:IsInDeepSleep())
+        advance(.02)
+        equal(castle._guards[2].components.sleeper:IsAsleep(), false)
+      end)
+    end)
+
+    test("a failing foot callback restores native sleeper wake methods", function()
+      WithNativeSleep(function()
+        local player, _, castle = Encounter()
+        SpawnPrefab("panflute").components.instrument:Play(player)
+        local sleeper = castle._guards[1].components.sleeper
+        local wakeup = sleeper.WakeUp
+        local foot = Entity()
+        foot.Stomp = function() error("test stomp failure") end
+        Scene.SetupFoot(foot)
+        equal(pcall(foot.Stomp, foot), false)
+        equal(sleeper.WakeUp, wakeup)
+        sleeper:WakeUp()
+        equal(sleeper:IsAsleep(), false)
+      end)
+    end)
+  end
 end
 print(count.." lunar castle and closing-scene tests passed")
