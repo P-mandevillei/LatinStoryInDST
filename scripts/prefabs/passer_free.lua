@@ -1,4 +1,5 @@
 local brain = require("brains/passerbrain")
+local HELPERS = require("helpers")
 local assets = {
   Asset("ANIM", "anim/crow.zip"),
   Asset("ANIM", "anim/robin_build.zip")
@@ -21,7 +22,7 @@ local function fn()
   inst:AddTag("libellus_passer_free")
   inst:AddComponent("talker")
   inst.components.talker.font = TALKINGFONT
-  inst.components.talker.fontsize = 35
+  inst.components.talker.fontsize = HELPERS.STORY_NPC_FONT_SIZE
   inst.components.talker.offset = Vector3(0, -200, 0)
   inst.entity:SetPristine()
   if not TheWorld.ismastersim then return inst end

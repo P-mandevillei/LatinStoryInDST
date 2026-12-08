@@ -11,7 +11,7 @@ from lupa.lua51 import LuaRuntime
 
 root = pathlib.Path(__file__).resolve().parent.parent
 os.chdir(root)
-for name in sys.argv[1:] or ["libellusprogress", "casa", "dialogselection", "king"]:
+for name in sys.argv[1:] or ["libellusprogress", "casa", "dialogselection", "king", "storyspeech"]:
     path = root / "tests" / (name + "_test.lua")
     print("RUN", path.name, flush=True)
     runtime = LuaRuntime()
@@ -23,6 +23,11 @@ for name in sys.argv[1:] or ["libellusprogress", "casa", "dialogselection", "kin
         runtime.globals().package.preload["components/gamepetleash"] = runtime.eval(
             "function(source) return assert(loadstring(source)) end"
         )(source)
+        if name == "storyspeech":
+            with zipfile.ZipFile(bundle) as scripts:
+                runtime.globals().package.preload["widgets/gametext"] = runtime.eval(
+                    "function(source) return assert(loadstring(source)) end"
+                )(scripts.read("scripts/widgets/text.lua").decode("utf-8"))
         if name == "casa":
             with zipfile.ZipFile(bundle) as scripts:
                 for module, filename in {

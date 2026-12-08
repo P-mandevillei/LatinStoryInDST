@@ -62,3 +62,10 @@ AddPlayerPostInit(function(inst)
 end)
 
 modimport("scripts/dialogselector.lua")
+
+-- Speech styling runs on every viewing client, including a listening host.
+if not GLOBAL.TheNet:IsDedicated() then
+  local speech = require("storyspeech")
+  AddComponentPostInit("talker", speech.SetupTalker)
+  AddClassPostConstruct("widgets/followtext", speech.SetupWidget)
+end

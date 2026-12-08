@@ -119,7 +119,7 @@ local function fn()
   inst.displaynamefn = function() return "Senex" end
   inst:AddComponent("talker")
   inst.components.talker.font = TALKINGFONT
-  inst.components.talker.fontsize = 35
+  inst.components.talker.fontsize = HELPERS.STORY_NPC_FONT_SIZE
   inst.components.talker.offset = Vector3(0, -400, 0)
   inst.entity:SetPristine()
   if not TheWorld.ismastersim then return inst end

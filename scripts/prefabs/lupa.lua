@@ -41,7 +41,7 @@ local function fn(court)
     inst:AddTag("sleeper")
     inst:AddComponent("talker")
     inst.components.talker.font = TALKINGFONT
-    inst.components.talker.fontsize = 35
+    inst.components.talker.fontsize = HELPERS.STORY_NPC_FONT_SIZE
     inst.components.talker.offset = Vector3(0, -250, 0)
   end
   inst.entity:SetPristine()

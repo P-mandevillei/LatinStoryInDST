@@ -1,4 +1,5 @@
 local brain = require("brains/publiusbrain")
+local HELPERS = require("helpers")
 
 local assets = {
   Asset("ANIM", "anim/player_basic.zip"),
@@ -58,7 +59,7 @@ local function fn()
   -- Talker must also exist on clients for replicated speech bubbles.
   inst:AddComponent("talker")
   inst.components.talker.font = TALKINGFONT
-  inst.components.talker.fontsize = 35
+  inst.components.talker.fontsize = HELPERS.STORY_NPC_FONT_SIZE
   inst.components.talker.offset = Vector3(0, -400, 0)
 
   inst.entity:SetPristine()
