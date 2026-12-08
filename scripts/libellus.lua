@@ -1,13 +1,13 @@
 local DIALOG = {
   ch1 = {
-    {name="Octavia", content="Me vocant Octaviam. Puella sum et poetam amo."},
+    {name="Octavia", content="Nomen mihi est Octavia. Puella sum et poetam amo."},
     {name="Octavia", content="Lupam meam bene curo."},
 
     {name="Octavia", content="Poetam in agro video."},
 
     {name="Octavia", content="Salve, poeta! Quomodo te vocant?", facing="Publius"},
     {name="Publius", content="Me vocant Publium.", facing="Octavia"},
-    {name="Octavia", content="Papae! Filium lupa mea habet. Publilium eum voco. Videre debes.", facing="Publius"},
+    {name="Octavia", content="Papae! Filium lupa mea habet. Publilium eum voco. Videre eum debes!", facing="Publius"},
     {name="Publius", content="Fabulam narras! Audio lupam magnam esse. Ubi habitat Publilius?", facing="Octavia"},
     {name="Octavia", content="Lupa et Publilius in casā habitant. Mecum ambulare debes!", facing="Publius"},
   },
@@ -50,7 +50,7 @@ local DIALOG = {
     {name="Octavia", content="Quid scis de rege?"},
   },
   ch4 = {
-    {name="Passer", content="Ego cum amicis meis in silvā semper una manebam. Sed silva ardebat."},
+    {name="Passer", content="Ego cum amicis meis in silvā semper una manebam. Sed silva arsit."},
     {name="Passer", content="Homines animum magnum petere silvamque delere cupiebant."},
     {name="Passer", content="Multi pugnabant sed mors eos cepit. Ego felix eram et a flammis fugere poteram."},
     {name="Passer", content="Dum fugiebam, speluncam celebrem vidi donaque deae in speluncā esse dicuntur."},
@@ -69,7 +69,7 @@ local DIALOG = {
     {name="Rex animalium", content="Si id moveritis, animum crudelem excitabit, qui tantā irā veniet et omnia delebit."},
     {name="Octavia", content="Quid est saxum aliud?"},
     {name="Rex animalium", content="Saxum somni sicut os est."},
-    {name="Rex animalium", content="Cum dixerit, iubebit omnes prope id diu iacere dormireque."},
+    {name="Rex animalium", content="Si dixerit, iubebit omnes prope id diu iacere dormireque."},
     {name="Octavia", content="Quae consilia donis capere possumus?", facing="Publius"},
     {name="Publius", content="Bonum dolum habeo.", facing="Octavia"},
     {name="Publius", content="Senex in nave semper erit.", facing="Octavia"},
