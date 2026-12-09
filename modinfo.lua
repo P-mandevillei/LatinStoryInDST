@@ -8,7 +8,7 @@ Final Project of Latin 1510 at Washington University in St. Louis
 Go on an adventure to rescue your pet wolf and save the animal kingdom!
 ]]
 author = "p_mandevillei"
-version = "0.0.5"
+version = "0.0.6"
 forumthread = ""
 icon_atlas = "modicon.xml"
 icon = "modicon.tex"
