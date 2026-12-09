@@ -43,6 +43,11 @@ end
 
 function LibellusProgress:OnSave()
   local point = self._spawnpoint
+  local selection_sync
+  if self._selection_sync ~= nil then
+    selection_sync = {}
+    for key, value in pairs(self._selection_sync) do selection_sync[key] = value end
+  end
   local data = {
     chapter = self.chapter,
     dialog = self.dialog,
@@ -55,6 +60,7 @@ function LibellusProgress:OnSave()
     publilius_received = self._publilius_received,
     publilius_spoken = self._publilius_spoken,
     ch6_trade_ready = self._ch6_trade_ready,
+    selection_sync = selection_sync,
     ch6_pending = self._ch6_pending ~= nil and {
       line = self._ch6_pending.line,
       remaining = math.max(0, self._ch6_pending.untiltime - GetTime()),
@@ -85,6 +91,11 @@ end
 function LibellusProgress:OnLoad(data)
   if data ~= nil then
     self:SetProgress(data.chapter, data.dialog)
+    self._selection_sync = nil
+    if data.selection_sync ~= nil then
+      self._selection_sync = {}
+      for key, value in pairs(data.selection_sync) do self._selection_sync[key] = value end
+    end
     self._casa_cleared = data.casa_cleared
     self._rex_panflute_received, self._rex_bell_received = data.rex_panflute_received, data.rex_bell_received
     self._king_defeated, self._closing_ready = data.king_defeated, data.closing_ready
@@ -201,7 +212,7 @@ function LibellusProgress:EnsurePublius()
   -- A player's entity changes on reconnect; the NPC's saved owner does not.
   if self.inst.userid ~= nil then
     for _, ent in pairs(Ents) do
-      if ent.prefab == "publius" and ent._libellus_owneruserid == self.inst.userid then
+      if ent.prefab == "publius" and ent:IsValid() and ent._libellus_owneruserid == self.inst.userid then
         self._publius = ent
         return ent
       end
@@ -233,7 +244,7 @@ function LibellusProgress:EnsureCasa()
 
   if self.inst.userid ~= nil then
     for _, ent in pairs(Ents) do
-      if ent.prefab == "casa" and ent._libellus_owneruserid == self.inst.userid then
+      if ent.prefab == "casa" and ent:IsValid() and ent._libellus_owneruserid == self.inst.userid then
         self._casa = ent
         return ent
       end
@@ -259,7 +270,7 @@ function LibellusProgress:EnsureFarm()
   if self._farm ~= nil and self._farm:IsValid() then return self._farm end
   if self.inst.userid ~= nil then
     for _, ent in pairs(Ents) do
-      if ent.prefab == "agricola_farm" and ent._libellus_owneruserid == self.inst.userid then
+      if ent.prefab == "agricola_farm" and ent:IsValid() and ent._libellus_owneruserid == self.inst.userid then
         self._farm = ent
         return ent
       end
@@ -284,7 +295,7 @@ function LibellusProgress:EnsureNavis()
   if self._navis ~= nil and self._navis:IsValid() then return self._navis end
   if self.inst.userid ~= nil then
     for _, ent in pairs(Ents) do
-      if ent.prefab == "navis" and ent._libellus_owneruserid == self.inst.userid then
+      if ent.prefab == "navis" and ent:IsValid() and ent._libellus_owneruserid == self.inst.userid then
         self._navis = ent
         return ent
       end
@@ -309,7 +320,7 @@ function LibellusProgress:EnsurePasser()
   if self._passer_grove ~= nil and self._passer_grove:IsValid() then return self._passer_grove end
   if self.inst.userid ~= nil then
     for _, ent in pairs(Ents) do
-      if ent.prefab == "passer_grove" and ent._libellus_owneruserid == self.inst.userid then
+      if ent.prefab == "passer_grove" and ent:IsValid() and ent._libellus_owneruserid == self.inst.userid then
         self._passer_grove = ent
         return ent
       end
@@ -405,7 +416,8 @@ function LibellusProgress:GuidePasserToRex()
   local locomotor = self.inst.components.locomotor
   local speed = locomotor ~= nil and locomotor:GetWalkSpeed() or TUNING.WILSON_WALK_SPEED
   passer._rex_guided = true
-  passer:StartFlight(Vector3(point.x + dx*3.5, 0, point.z + dz*3.5), speed, self.inst.userid)
+  passer:StartFlight(Vector3(point.x + dx*HELPERS.PASSER_REX_DISTANCE,
+    0, point.z + dz*HELPERS.PASSER_REX_DISTANCE), speed, self.inst.userid)
 end
 
 function LibellusProgress:GetShip()
@@ -448,6 +460,12 @@ end
 
 function LibellusProgress:DialogLoop(inst)
   if self._dialog_task ~= nil then self._dialog_task:Cancel(); self._dialog_task = nil end
+  if self._selection_sync ~= nil then
+    if inst.loadingprotection or not self:SyncSelectedProgress() then
+      self:ScheduleDialogLoop(HELPERS.CHECK_PROGRESS_INTERVAL)
+      return
+    end
+  end
   local publius = not inst.loadingprotection and self:EnsurePublius() or nil
   if not inst.loadingprotection then
     self:EnsureCasa()
@@ -827,10 +845,11 @@ function LibellusProgress:SayChapterTwoEntry(inst)
   if not talker:IsTalking() then return end
   self._entry_speech_until = GetTime() + HELPERS.DIALOG_INTERVAL
   local speech_end = self._entry_speech_until
+  local selection_revision = self._selection_revision
   inst:DoTaskInTime(HELPERS.DIALOG_INTERVAL, function()
     -- Reentry can restart line five. Only the latest speech may advance,
     -- and its completion must never rewind a later story event.
-    if self._entry_speech_until ~= speech_end then return end
+    if self._entry_speech_until ~= speech_end or self._selection_revision ~= selection_revision then return end
     local chapter, dialog = self:GetProgress()
     if chapter == "ch2" and dialog > DIALOG.CH2_SEP[1]
       and dialog <= DIALOG.CH2_SEP[2] then
@@ -1076,6 +1095,182 @@ function LibellusProgress:OnPanFlutePlayed()
     inst.components.talker:Say(DIALOG.ch5[DIALOG.CH5_SEP[3]].content, HELPERS.DIALOG_INTERVAL)
     if inst.components.talker:IsTalking() then self._flute_speech_until = GetTime() + HELPERS.DIALOG_INTERVAL end
   end
+end
+
+-- Manual selection establishes the state immediately BEFORE the selected line.
+-- Keep it separate from SetProgress, which also runs during ordinary speech and loading.
+function LibellusProgress:GetSelectionState()
+  local chapter = tonumber(self.chapter:match("^ch(%d+)$"))
+  local line = self.dialog
+  return {
+    recruited = chapter > 1,
+    casa_cleared = chapter > 2,
+    passer_free = chapter >= 4,
+    passer_guided = chapter > 4 or (chapter == 4 and line > DIALOG.CH4_SEP[1]),
+    gifts = chapter >= 5,
+    senex = chapter > 5 and "shore" or (chapter == 5
+      and (line <= DIALOG.CH5_SEP[1]+1 and "sleep" or "awake_prepared") or "awake"),
+    king_defeated = chapter == 6 and line >= DIALOG.CH6_SEP[5],
+    closing_ready = chapter == 6 and line > DIALOG.CH6_SEP[6],
+    publilius_spoken = chapter == 6 and line > DIALOG.CH6_SEP[8],
+    chapter = chapter,
+  }
+end
+
+local function SilenceForSelection(inst)
+  if inst ~= nil and inst:IsValid() and inst.components.talker ~= nil
+    and inst.components.talker.ShutUp ~= nil then inst.components.talker:ShutUp() end
+end
+
+function LibellusProgress:SelectProgress(chapter, line)
+  if not self:SetProgress(chapter, line) then return false end
+  self._selection_revision = (self._selection_revision or 0) + 1
+  for _, field in ipairs({"_entry_speech_until", "_flute_speech_until", "_next_intro2_time",
+    "_next_ch2_repeat_time", "_next_passer_greeting", "_ch3_reflection_time", "_passer_to_rex_time",
+    "_farmer_finish_revision", "_passer_finish_revision", "_rex_finish_revision"}) do self[field] = nil end
+  local state = self:GetSelectionState()
+  self._casa_cleared, self._king_defeated = state.casa_cleared, state.king_defeated
+  self._rex_panflute_received, self._rex_bell_received = nil, nil
+  self._closing_ready, self._publilius_spoken = state.closing_ready, state.publilius_spoken
+  self._closing_started, self._publilius_received = nil, nil
+  self._inside_casa = chapter ~= "ch2" or line <= DIALOG.CH2_SEP[1] or line > DIALOG.CH2_SEP[2]
+  SilenceForSelection(self.inst)
+  if self._lupa ~= nil and self._lupa:IsValid() and self._lupa._libellus_owneruserid == self.inst.userid then
+    self._lupa:Remove()
+  end
+  self._lupa = nil
+  if self._castle ~= nil and self._castle:IsValid() then
+    self._castle:EndNight()
+    require("kingscene").CancelFootLanding(self._castle)
+  end
+  self._selection_sync = {publius = true, casa = true, farm = true, navis = true,
+    passer = true, castle = true, rewards = true, closing = true, lupa = true}
+  self:ScheduleDialogLoop(0)
+  return true
+end
+
+function LibellusProgress:SyncSelectedProgress()
+  local pending, state = self._selection_sync, self:GetSelectionState()
+  if pending == nil then return true end
+  local ready = true
+  if pending.publius then
+    local publius = self:EnsurePublius()
+    if publius == nil and state.recruited then
+      local point = HELPERS.FindClosingPoint(self.inst:GetPosition(), math.random()*2*math.pi, HELPERS.CLOSING_PET_OFFSET)
+      if point ~= nil then
+        publius = SpawnPrefab("publius")
+        if publius ~= nil then
+          publius.Transform:SetPosition(point:Get())
+          publius._libellus_owneruserid, self._publius = self.inst.userid, publius
+        end
+      end
+    end
+    if publius ~= nil then
+      SilenceForSelection(publius)
+      publius:ClearBufferedAction()
+      if publius.components.locomotor ~= nil then publius.components.locomotor:Stop() end
+      if publius.sg ~= nil then publius.sg:GoToState("idle") end
+      publius.components.follower:SetLeader(state.recruited and self.inst or nil)
+      publius.persists = not state.recruited
+      if state.recruited then HELPERS.PositionSelectionCompanion(publius, self.inst)
+      else
+        local point = HELPERS.FindPubliusSpawnPoint(self._spawnpoint or self.inst:GetPosition())
+        if point ~= nil then
+          local platform = publius:GetCurrentPlatform()
+          if platform ~= nil then
+            platform.components.walkableplatform:RemoveObject(publius)
+            platform:RemovePlatformFollower(publius)
+          end
+          publius.Transform:SetPosition(point:Get())
+        end
+      end
+      pending.publius = nil
+    else ready = false end
+  end
+  -- Encounter prefabs own reconstruction; structures, supplies and native boat
+  -- equipment are never deleted to replay their NPC actions.
+  for _, entry in ipairs({
+    {"casa", self.EnsureCasa, state.casa_cleared, state.chapter == 2},
+    {"farm", self.EnsureFarm, nil, state.chapter == 2 and self.dialog >= DIALOG.CH2_SEP[3]},
+    {"navis", self.EnsureNavis, state.senex, state.chapter == 3 and self.dialog <= DIALOG.CH3_SEP[2]
+      or state.chapter == 5},
+    {"passer", self.EnsurePasser, state.passer_free, state.chapter == 4
+      or (state.chapter == 3 and self.dialog > DIALOG.CH3_SEP[3])},
+    {"castle", self.EnsureCastle, state.king_defeated, state.chapter == 6 and not TheWorld:HasTag("cave")},
+  }) do
+    local key, ensure, value, required = unpack(entry, 1, 4)
+    if pending[key] then
+      local encounter = ensure(self)
+      local synced = false
+      if encounter ~= nil then
+        if key == "castle" then synced = encounter:ResetForSelection(self.inst, value)
+        else synced = encounter:ResetForSelection(value) end
+      end
+      if synced then pending[key] = nil
+      elseif required then ready = false end
+    end
+  end
+  local king = self:EnsureRex()
+  if state.passer_guided then self:GuidePasserToRex() end
+  if pending.rewards then
+    if not state.gifts then pending.rewards = nil
+    else
+      local function Give(prefab)
+        return king ~= nil and king:GiveLibellusGift(prefab, self.inst, true)
+          or (king == nil and require("storyitems").GiveToPlayer(prefab, self.inst))
+      end
+      if not self._rex_panflute_received then self._rex_panflute_received = Give("panflute") end
+      if not self._rex_bell_received then self._rex_bell_received = Give("bell") end
+      if self._rex_panflute_received and self._rex_bell_received then pending.rewards = nil else ready = false end
+    end
+  end
+  if pending.lupa then
+    if not state.king_defeated then
+      local lupa = self._lupa
+      if lupa ~= nil and lupa:IsValid() and lupa._libellus_owneruserid == self.inst.userid then lupa:Remove() end
+      self._lupa = nil
+      pending.lupa = nil
+    elseif not pending.castle then
+      self:EnsureRescuedLupa()
+      pending.lupa = nil
+    elseif TheWorld:HasTag("cave") then
+      local lupa = self:GetLupa() or SpawnPrefab("king_lupa")
+      if lupa ~= nil then
+        lupa.Transform:SetPosition(self.inst.Transform:GetWorldPosition())
+        self:AdoptLupa(lupa)
+        pending.lupa = nil
+      else ready = false end
+    end
+  end
+  if pending.closing then
+    if king ~= nil then
+      SilenceForSelection(king._libellus_rex_voice)
+      king.components.libelluscelebration:Finish()
+    end
+    local leash = self.inst.components.petleash
+    if not pending.pet_removed then
+      if leash ~= nil then
+        local pets = {}
+        for pet in pairs(leash:GetPets()) do if pet.prefab == "publilius" then table.insert(pets, pet) end end
+        for _, pet in ipairs(pets) do
+          if leash.DetachPet ~= nil then leash:DetachPet(pet) end
+          if pet:IsValid() then pet:Remove() end
+        end
+      end
+      pending.pet_removed = true
+    end
+    if not state.closing_ready then pending.closing = nil
+    elseif self:EnsurePublilius() ~= nil and king ~= nil then
+      if state.publilius_spoken then
+        king.components.libelluscelebration:Start()
+        self._closing_started = true
+      end
+      pending.closing = nil
+    else ready = false end
+  end
+  pending.pet_removed = pending.closing and pending.pet_removed or nil
+  if next(pending) == nil then self._selection_sync = nil end
+  return ready
 end
 
 return LibellusProgress

@@ -32,6 +32,7 @@ end
 local function Player()
   local player = {GUID = 1, components = {}, IsValid = function() return true end}
   player.components.libellusprogress = Progress(player)
+  player.components.libellusprogress.ScheduleDialogLoop = function(self, delay) self.scheduled_delay = delay end
   return player, player.components.libellusprogress
 end
 
@@ -137,7 +138,7 @@ test("chapter and line choices come from actual dialogue and exclude metadata", 
   equal(#Selection.GetLineOptions("CH1_SEP"), 0)
 end)
 
-test("selection sets only progress and respects later revision checks", function()
+test("selection schedules full story synchronization and invalidates earlier speech revisions", function()
   local player, progress = Player()
   local publius, casa = {}, {}
   progress._publius, progress._casa = publius, casa
@@ -147,6 +148,8 @@ test("selection sets only progress and respects later revision checks", function
   equal(progress.dialog, 12)
   equal(progress._publius, publius)
   equal(progress._casa, casa)
+  assert(progress._selection_sync ~= nil)
+  equal(progress.scheduled_delay, 0)
   equal(progress:SetProgress("ch1", 2, revision), false)
   equal(progress.dialog, 12)
 end)

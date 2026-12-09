@@ -33,7 +33,7 @@ function Selection.GetCurrent(player)
   end
 end
 
--- The RPC supplies its own sending player. Only progress is changed here.
+-- The RPC supplies its own sending player; manual selection also reconciles story state.
 function Selection.Apply(player, chapter, line)
   local lines = GetChapter(chapter)
   if lines == nil or type(line) ~= "number" or line ~= math.floor(line)
@@ -41,7 +41,7 @@ function Selection.Apply(player, chapter, line)
     return false
   end
   local progress = player.components.libellusprogress
-  return progress ~= nil and progress:SetProgress(chapter, line) or false
+  return progress ~= nil and progress:SelectProgress(chapter, line) or false
 end
 
 return Selection

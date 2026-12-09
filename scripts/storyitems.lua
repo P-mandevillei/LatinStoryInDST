@@ -15,6 +15,15 @@ function StoryItems.NameGift(inst)
   end
 end
 
+function StoryItems.GiveToPlayer(prefab, player)
+  local item = SpawnPrefab(prefab)
+  if item == nil then return false end
+  StoryItems.NameGift(item)
+  item.Transform:SetPosition(player.Transform:GetWorldPosition())
+  if player.components.inventory ~= nil then player.components.inventory:GiveItem(item) end
+  return true
+end
+
 function StoryItems.SetupPanFlute(inst)
   StoryItems.SetupNamed(inst)
   if not TheWorld.ismastersim then return end

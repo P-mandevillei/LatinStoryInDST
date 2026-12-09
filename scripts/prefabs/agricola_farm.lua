@@ -25,7 +25,7 @@ local function Populate(inst)
     local crop = SpawnAt(inst, "agricola_crop", cell.x, cell.z)
     if crop ~= nil then table.insert(inst._crops, crop) end
   end
-  inst._agricola = SpawnAt(inst, "agricola", 0, -HELPERS.FARM_SIZE / 2 + .5)
+  inst._agricola = SpawnAt(inst, "agricola", 0, -HELPERS.FARM_SIZE / 2 + HELPERS.AGRICOLA_FARM_EDGE_PADDING)
   if inst._agricola ~= nil then inst._agricola._farm = inst end
 end
 
@@ -57,6 +57,13 @@ local function fn()
   inst.entity:SetPristine()
   if not TheWorld.ismastersim then return inst end
   inst._soil, inst._crops = {}, {}
+  inst.ResetForSelection = function(inst)
+    Populate(inst)
+    if inst._agricola ~= nil and inst._agricola:IsValid() then inst._agricola:Remove() end
+    inst._agricola = SpawnAt(inst, "agricola", 0, -HELPERS.FARM_SIZE / 2 + HELPERS.AGRICOLA_FARM_EDGE_PADDING)
+    if inst._agricola ~= nil then inst._agricola._farm = inst end
+    return inst._agricola ~= nil
+  end
   inst.OnSave = OnSave
   inst.OnLoad = function(inst, data)
     if data ~= nil then

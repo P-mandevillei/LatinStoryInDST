@@ -37,7 +37,7 @@ configuration_options = {
   {
     name = "dialog_selector",
     label = "Dialogue selector",
-    hover = "Show chapter and line selection in the in-game pause menu.",
+    hover = "Select a story point in the pause menu and restore its NPC states and rewards.",
     options = {
       {description = "Disabled", data = false},
       {description = "Enabled", data = true}

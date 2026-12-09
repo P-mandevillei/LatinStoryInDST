@@ -228,6 +228,7 @@ local function Entity()
       end
     elseif name == "talker" then
       c.untiltime = 0
+      function c:ShutUp() self.untiltime = now end
       function c:IsTalking() return self.untiltime > now end
       function c:Say(text, duration)
         if self.refuse then return end

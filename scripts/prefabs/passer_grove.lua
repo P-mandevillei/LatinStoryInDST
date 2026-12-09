@@ -36,7 +36,7 @@ local function FreePasser(inst, cage)
   local point = inst:GetPosition()
   local dx, dz = inst._grove_dx or 0, inst._grove_dz or 1
   local center = HELPERS.GetPasserClearing(point, dx, dz)
-  local distance = HELPERS.PASSER_GROVE_SIZE / 2 + 2
+  local distance = HELPERS.PASSER_GROVE_SIZE / 2 + HELPERS.PASSER_GROVE_LANDING_MARGIN
   bird._flight_target = Vector3(center.x - dx * distance, 0, center.z - dz * distance)
   inst._passer, inst._released = bird, true
   -- The encounter belongs to its story player even if a friend hammers it.
@@ -57,6 +57,25 @@ local function fn()
   if not TheWorld.ismastersim then return inst end
   inst._trees = {}
   inst.FreePasser = FreePasser
+  inst.ResetForSelection = function(inst, released)
+    Populate(inst)
+    if not inst:IsValid() then return false end
+    if inst._passer ~= nil and inst._passer:IsValid() then inst._passer:Remove() end
+    local bird = SpawnPrefab(released and "passer_free" or "passer")
+    inst._passer, inst._released = bird, released
+    if bird == nil then return false end
+    bird._grove = inst
+    local point = inst:GetPosition()
+    if released then
+      local dx, dz = inst._grove_dx or 0, inst._grove_dz or 1
+      local center = HELPERS.GetPasserClearing(point, dx, dz)
+      local distance = HELPERS.PASSER_GROVE_SIZE / 2 + HELPERS.PASSER_GROVE_LANDING_MARGIN
+      point = Vector3(center.x - dx * distance, 0, center.z - dz * distance)
+      bird._flight_target, bird._arrived = point, true
+    end
+    bird.Transform:SetPosition(point:Get())
+    return true
+  end
   inst.OnSave = function(inst, data)
     data.owneruserid, data.populated = inst._libellus_owneruserid, inst._populated
     data.dx, data.dz = inst._grove_dx, inst._grove_dz

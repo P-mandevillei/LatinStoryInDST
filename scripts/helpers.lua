@@ -25,6 +25,7 @@ HELPERS.CASA_CHECK_INTERVAL = .1
 HELPERS.SOLDIER_HEALTH = 1000
 HELPERS.SOLDIER_DAMAGE = 25
 HELPERS.FARM_SIZE = 9
+HELPERS.AGRICOLA_FARM_EDGE_PADDING = .5
 HELPERS.FARM_SPAWN_RETRY_INTERVAL = 20
 HELPERS.AGRICOLA_MEETING_DISTANCE = 5
 HELPERS.NAVIS_SPAWN_RETRY_INTERVAL = 20
@@ -37,6 +38,13 @@ HELPERS.SENEX_MEETING_DISTANCE = 5
 HELPERS.SENEX_PUSH_SPEED = 8
 HELPERS.SENEX_PUSH_DISTANCE = 10
 HELPERS.SENEX_SHORE_GAP = 4
+HELPERS.SELECTION_SHORE_SEARCH_RADIUS = 64
+HELPERS.SELECTION_SHORE_SEARCH_STEP = 2
+HELPERS.SELECTION_SHORE_SEARCH_ANGLES = 16
+HELPERS.SELECTION_COMPANION_DISTANCE = 3
+HELPERS.SENEX_DECK_OFFSET = {x = 2, z = 0}
+HELPERS.PASSER_GROVE_LANDING_MARGIN = 2
+HELPERS.PASSER_REX_DISTANCE = 3.5
 HELPERS.PASSER_SPAWN_RETRY_INTERVAL = 20
 HELPERS.PASSER_SEE_DISTANCE = 25
 HELPERS.PASSER_MEETING_DISTANCE = 5
@@ -54,6 +62,7 @@ HELPERS.KING_SEE_DISTANCE = 22
 HELPERS.CASTLE_SPAWN_RETRY_INTERVAL = 60
 HELPERS.KING_HEALTH = 1000
 HELPERS.KING_COURT_HEALTH = 2000
+HELPERS.KING_COURT_COUNT = 4
 HELPERS.KING_POSITION_OFFSET = {x = 0, z = -2}
 HELPERS.KING_LUPA_OFFSET = {x = 0, z = 5}
 HELPERS.KING_COURT_RADIUS = 4.5
@@ -105,6 +114,21 @@ function HELPERS.FindClosingPoint(center, angle, radius)
         and not GLOBAL.TheWorld.Map:IsPointNearHole(point)
     end)
   return offset ~= nil and center + offset or nil
+end
+
+function HELPERS.PositionSelectionCompanion(inst, player)
+  local oldplatform, platform = inst:GetCurrentPlatform(), player:GetCurrentPlatform()
+  if oldplatform ~= nil then
+    oldplatform.components.walkableplatform:RemoveObject(inst)
+    oldplatform:RemovePlatformFollower(inst)
+  end
+  local point = player:GetPosition()
+  if platform == nil then
+    point = HELPERS.FindClosingPoint(point, math.random()*2*math.pi,
+      HELPERS.SELECTION_COMPANION_DISTANCE) or point
+  end
+  inst.Transform:SetPosition(point:Get())
+  if platform ~= nil then platform.components.walkableplatform:AddEntityToPlatform(inst) end
 end
 
 -- Use the topology, not just meteor turf (which also exists on the mainland).

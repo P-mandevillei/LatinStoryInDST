@@ -35,6 +35,7 @@ local function Floor(inst)
     end
   end
 end
+local PopulateCourt
 local function Populate(inst)
   if inst._populated then return end
   inst._populated = true
@@ -53,6 +54,10 @@ local function Populate(inst)
       end
     end
   end
+  PopulateCourt(inst)
+end
+
+PopulateCourt = function(inst)
   local kingoffset = HELPERS.KING_POSITION_OFFSET
   inst._king = SpawnAt(inst, "rex", kingoffset.x, kingoffset.z)
   if inst._king ~= nil then inst._king._castle = inst end
@@ -149,11 +154,13 @@ local function Summon(inst, bell)
     TheWorld.components.bigfooter:SummonFoot(point)
   end
   local footer = TheWorld.components.bigfooter
+  footer._libellus_castle, footer._libellus_castle_target = inst, footer.targetPos
   -- Its "no warning steps" configuration disables SummonFoot entirely.
   -- Still supply the requested central animated stomp for this story.
   if footer.targetPos == previous_target then
     footer.reset = false
-    inst:DoTaskInTime(2, function()
+    inst._fallback_foot_task = inst:DoTaskInTime(2, function()
+      inst._fallback_foot_task = nil
       if not Alive(inst._king) then return end
       local foot = SpawnPrefab("bigfoot")
       if foot ~= nil then
@@ -262,8 +269,44 @@ local function OnLoadPostPass(inst, ents, data)
   ArrangeCourt(inst)
   if inst._king ~= nil and not Alive(inst._king) then inst._king_dead = true end
   if inst._betrayed and not inst._king_dead then
-    inst:DoTaskInTime(1, function() Summon(inst) end)
+    inst._summon_task = inst:DoTaskInTime(1, function()
+      inst._summon_task = nil
+      Summon(inst)
+    end)
   end
+end
+
+local function ResetForSelection(inst, player, defeated)
+  EndNight(inst)
+  Scene.CancelFootLanding(inst)
+  Populate(inst)
+  for _, field in ipairs({"_summon_task", "_fallback_foot_task"}) do
+    if inst[field] ~= nil then inst[field]:Cancel(); inst[field] = nil end
+  end
+  -- Only actors are replaced. Saved flooring, walls, and the map marker stay put.
+  for _, guard in ipairs(inst._guards) do if guard:IsValid() then guard:Remove() end end
+  inst._guards = {}
+  for _, field in ipairs({"_king", "_lupa"}) do
+    local ent = inst[field]
+    if ent ~= nil and ent:IsValid()
+      and not (field == "_lupa" and ent.persists == false
+        and ent._libellus_owneruserid ~= player.userid) then ent:Remove() end
+    inst[field] = nil
+  end
+  inst._betrayed, inst._king_dead, inst._betrayeruserid = nil, nil, nil
+  inst._court_rallying, inst._court_hold_until = nil, nil
+  PopulateCourt(inst)
+  if inst._king == nil or inst._lupa == nil or #inst._guards ~= HELPERS.KING_COURT_COUNT then return false end
+  if defeated then
+    inst._betrayed, inst._king_dead, inst._betrayeruserid = true, true, player.userid
+    inst._king:Remove()
+    inst._king = nil
+    for _, guard in ipairs(inst._guards) do guard:Remove() end
+    inst._guards = {}
+    player.components.libellusprogress:AdoptLupa(inst._lupa)
+    HELPERS.PositionSelectionCompanion(inst._lupa, player)
+  end
+  return true
 end
 local function fn()
   local inst = CreateEntity()
@@ -287,6 +330,7 @@ local function fn()
   inst.components.maprevealable:AddRevealSource("king_castle")
   inst.BeginNight, inst.EndNight = BeginNight, EndNight
   inst.ReceiveBell, inst.OnKingDeath = ReceiveBell, OnKingDeath
+  inst.ResetForSelection = ResetForSelection
   inst.OnSave, inst.OnLoadPostPass = OnSave, OnLoadPostPass
   inst.OnLoad = function(inst, data)
     if data == nil then return end

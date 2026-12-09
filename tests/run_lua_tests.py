@@ -11,7 +11,7 @@ from lupa.lua51 import LuaRuntime
 
 root = pathlib.Path(__file__).resolve().parent.parent
 os.chdir(root)
-for name in sys.argv[1:] or ["libellusprogress", "casa", "dialogselection", "king", "storyspeech"]:
+for name in sys.argv[1:] or ["libellusprogress", "casa", "dialogselection", "king", "selectionsync", "storyspeech"]:
     path = root / "tests" / (name + "_test.lua")
     print("RUN", path.name, flush=True)
     runtime = LuaRuntime()
@@ -37,7 +37,7 @@ for name in sys.argv[1:] or ["libellusprogress", "casa", "dialogselection", "kin
                     runtime.globals().package.preload[module] = runtime.eval(
                         "function(source) return assert(loadstring(source)) end"
                     )(scripts.read("scripts/" + filename).decode("utf-8", errors="replace"))
-        if name == "king":
+        if name in ("king", "selectionsync"):
             with zipfile.ZipFile(bundle) as scripts:
                 for module, filename in {
                     "components/nativecourtsleeper": "components/sleeper.lua",

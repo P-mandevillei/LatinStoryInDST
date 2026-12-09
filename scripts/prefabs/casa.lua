@@ -140,6 +140,7 @@ local function SupplyCasa(inst)
   end
 end
 
+local PopulateActors
 local function Populate(inst)
   -- Also supplies casas from older saves when the option is enabled later.
   SupplyCasa(inst)
@@ -166,6 +167,10 @@ local function Populate(inst)
     SpawnWall(inst, 2, z)
     SpawnWall(inst, 6, z)
   end
+  PopulateActors(inst)
+end
+
+PopulateActors = function(inst)
   if inst._encounter_cleared then return end
   inst._lupa = SpawnAt(inst, "lupa", 4, -3)
 
@@ -251,6 +256,13 @@ local function fn()
   inst.CanGuardTarget = CanGuardTarget
   inst.GetSoldier = GetSoldier
   inst.ClearEncounter = ClearEncounter
+  inst.ResetForSelection = function(inst, cleared)
+    Populate(inst)
+    ClearEncounter(inst)
+    inst._encounter_cleared = cleared
+    if not cleared then PopulateActors(inst) end
+    return cleared or (inst._lupa ~= nil and #inst._soldiers > 0)
+  end
   inst.OnSave = OnSave
   inst.OnLoad = OnLoad
   inst.OnLoadPostPass = OnLoadPostPass

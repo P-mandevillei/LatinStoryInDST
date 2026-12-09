@@ -21,6 +21,10 @@ if package.preload["components/gamepetleash"] == nil then
       for pet in pairs(self.pets) do if pet.prefab == prefab then count = count+1 end end
       return count
     end
+    function Leash:DetachPet(pet)
+      self.pets[pet] = nil
+      pet.components.follower:SetLeader(nil)
+    end
     function Leash:Link(pet)
       self.pets[pet], pet.persists = pet, false
       self.inst.components.leader:AddFollower(pet)
@@ -61,6 +65,7 @@ WORLD_TILES.COTL_GOLD, WORLD_TILES.CARPET2 = 8, 9
 local function noop() end
 local function Entity()
   local inst = H.Entity()
+  inst.RemoveEventCallback = noop
   function inst:IsAsleep() return self.asleep == true end
   inst.PushEventImmediate = inst.PushEvent
   inst.MiniMapEntity.SetPriority, inst.MiniMapEntity.SetDrawOverFogOfWar = noop, noop
@@ -260,6 +265,11 @@ local function CountPrefab(name)
   local count = 0
   for _, ent in pairs(Ents) do if ent:IsValid() and ent.prefab == name then count = count+1 end end
   return count
+end
+
+if LIBELLUS_KING_TEST_HARNESS then
+  return {reset = reset, advance = advance, Player = Player, Entity = Entity,
+    Encounter = Encounter, GiftBell = GiftBell, CountPrefab = CountPrefab, factories = H.factories}
 end
 
 test("random lunar placement rejects mainland, ocean, bases, and creatures", function()

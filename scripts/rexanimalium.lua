@@ -15,7 +15,8 @@ function Rex.Setup(inst)
     inst._libellus_rex_voice = voice
     inst:ListenForEvent("onremove", function() if voice:IsValid() then voice:Remove() end end)
   end
-  inst.GiveLibellusGift = function(inst, prefab, player)
+  inst.GiveLibellusGift = function(inst, prefab, player, forselection)
+    if forselection then return StoryItems.GiveToPlayer(prefab, player) end
     local item = SpawnPrefab(prefab)
     if item == nil then return false end
     StoryItems.NameGift(item)
